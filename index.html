@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Spanish Alphabet Flashcards - Syllable Edition</title>
+    <style>
+        :root {
+            --same: #2ecc71;
+            --close: #f1c40f;
+            --friend: #e67e22;
+            --new: #9b59b6;
+            --special: #3498db;
+            --dark: #2c3e50;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 { color: var(--dark); margin-bottom: 5px; }
+        p { color: #7f8c8d; margin-top: 0; margin-bottom: 20px; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+        .btn-letter {
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-letter:hover { transform: scale(1.05); }
+        .scene {
+            width: 550px;
+            height: 450px;
+            perspective: 1000px;
+            margin-bottom: 20px;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+        .card.is-flipped { transform: rotateY(180deg); }
+        .card__face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            padding: 25px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .card__face--front {
+            background: white;
+            border: 5px solid var(--dark);
+            justify-content: center;
+            align-items: center;
+        }
+        .card__face--front h2 { font-size: 90px; margin: 0; color: var(--dark); }
+        .card__face--front p { font-size: 20px; font-weight: bold; margin: 5px 0; }
+        .type-badge {
+            background: #7f8c8d;
+            color: white;
+            padding: 3px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .card__face--front .inst { font-size: 12px; color: #95a5a6; margin-top: 15px; font-style: italic; }
+        .card__face--back {
+            background: #ffffff;
+            transform: rotateY(180deg);
+            justify-content: flex-start;
+            overflow-y: auto;
+        }
+        .card__face--back h3 { margin-top: 0; margin-bottom: 5px; font-size: 24px; border-bottom: 2px solid #edf2f7; padding-bottom: 5px; color: var(--dark); }
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .info-line { margin: 6px 0; font-size: 15px; color: #333; line-height: 1.4; }
+        .info-line strong { color: var(--dark); }
+        
+        /* Centered Conjugation Blocks */
+        .conjugation-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 15px 0;
+            width: 100%;
+        }
+        .conj-box {
+            background: #edf2f7;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--dark);
+            text-align: center;
+            min-width: 50px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Spanish Alphabet Syllable Trainer</h1>
+    <p>Click a letter to load. Click the card to flip and view its exact vocalic combinations.</p>
+
+    <div class="scene">
+        <div class="card" id="mainCard" onclick="this.classList.toggle('is-flipped')">
+            <div class="card__face card__face--front">
+                <span class="type-badge" id="f-type">Vowel</span>
+                <h2 id="f-letter">A a</h2>
+                <p id="f-name">Name: a</p>
+                <span class="badge" id="f-badge" style="background:var(--same)">Same as Russian</span>
+                <span class="inst">Click card to flip 🔄</span>
+            </div>
+            <div class="card__face card__face--back" id="b-content">
+                <!-- Content loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <div class="grid" id="alphabetGrid"></div>
+
+    <script>
+        const data = [
+            { l: "A a", t: "Vowel", n: "a", c: "same", cat: "Same as Russian", ipa: "[a]", ru: "Identical to Russian А.", conj: ["ba", "ca", "da", "fa", "ga"], ex: "<b>A</b>ctor (Actor), <b>A</b>nimal (Animal), <b>A</b>rtista (Artist)" },
+            { l: "B b", t: "Consonant", n: "be", c: "friend", cat: "False Friend", ipa: "[b] / [β]", ru: "Sounds like Russian Б, NOT Russian В.", conj: ["ba", "be", "bi", "bo", "bu"], ex: "<b>B</b>anana (Banana), <b>B</b>ar (Bar), <b>B</b>ase (Base)" },
+            { l: "C c", t: "Consonant", n: "ce", c: "special", cat: "Special Case", ipa: "[k] or [θ]", ru: "Split behavior (Hard vs Soft).", conj: ["ca", "ce", "ci", "co", "cu"], ex: "<b>C</b>afé (Coffee), <b>C</b>acao (Cacao), <b>C</b>entral (Central)" },
+            { l: "D d", t: "Consonant", n: "de", c: "close", cat: "Close, not exact", ipa: "[d] / [ð]", ru: "Close to Russian Д, but dental.", conj: ["da", "de", "di", "do", "du"], ex: "<b>D</b>octor (Doctor), <b>D</b>rama (Drama), <b>D</b>iálogo (Dialogue)" },
+            { l: "E e", t: "Vowel", n: "e", c: "close", cat: "Close, not exact", ipa: "[e]", ru: "Similar to Russian Э.", conj: ["be", "ce", "de", "fe", "ge"], ex: "<b>E</b>feto (Effect), <b>E</b>lemento (Element), <b>E</b>nergía (Energy)" },
+            { l: "F f", t: "Consonant", n: "efe", c: "same", cat: "Same as Russian", ipa: "[f]", ru: "Identical to Russian Ф.", conj: ["fa", "fe", "fi", "fo", "fu"], ex: "<b>F</b>oto (Photo), <b>F</b>amilia (Family), <b>F</b>inal (Final)" },
+            { l: "G g", t: "Consonant", n: "ge", c: "special", cat: "Special Case", ipa: "[g] or [x]", ru: "Split behavior (Hard vs Guttural).", conj: ["ga", "ge", "gi", "go", "gu"], ex: "<b>G</b>as (Gas), <b>G</b>orila (Gorilla), <b>G</b>el (Gel)" },
+            { l: "H h", t: "Consonant", n: "hache", c: "new", cat: "Brand-New Rule", ipa: "[∅]", ru: "Completely Silent.", conj: ["ha", "he", "hi", "ho", "hu"], ex: "<b>H</b>otel (Hotel), <b>H</b>oróscopo (Horoscope), <b>H</b>onor (Honor)" },
+            { l: "I i", t: "Vowel", n: "i", c: "same", cat: "Same as Russian", ipa: "[i]", ru: "Identical to Russian И.", conj: ["bi", "ci", "di", "fi", "gi"], ex: "<b>I</b>dea (Idea), <b>I</b>legal (Illegal), <b>I</b>nstinto (Instinct)" },
+            { l: "J j", t: "Consonant", n: "jota", c: "same", cat: "Same as Russian", ipa: "[x]", ru: "Identical to a strong, guttural Russian Х.", conj: ["ja", "je", "ji", "jo", "ju"], ex: "<b>J</b>aguar (Jaguar), <b>J</b>azmín (Jasmine), <b>J</b>usto (Just)" },
+            { l: "K k", t: "Consonant", n: "ka", c: "same", cat: "Same as Russian", ipa: "[k]", ru: "Identical to Russian К.", conj: ["ka", "ke", "ki", "ko", "ku"], ex: "<b>K</b>ilo (Kilo), <b>K</b>ilómetro (Kilometer), <b>K</b>oala (Koala)" },
+            { l: "L l", t: "Consonant", n: "ele", c: "close", cat: "Close, not exact", ipa: "[l]", ru: "Sounds like soft Russian Л (Ль).", conj: ["la", "le", "li", "lo", "lu"], ex: "<b>L</b>ista (List), <b>L</b>egal (Legal), <b>L</b>iteratura (Literature)" },
+            { l: "M m", t: "Consonant", n: "eme", c: "same", cat: "Same as Russian", ipa: "[m]", ru: "Identical to Russian М.", conj: ["ma", "me", "mi", "mo", "mu"], ex: "<b>M</b>apa (Map), <b>M</b>etálico (Metallic), <b>M</b>úsica (Music)" },
+            { l: "N n", t: "Consonant", n: "ene", c: "same", cat: "Same as Russian", ipa: "[n]", ru: "Identical to Russian Н.", conj: ["na", "ne", "ni", "no", "nu"], ex: "<b>N</b>atural (Natural), <b>N</b>ación (Nation), <b>N</b>ervio (Nerve)" },
+            { l: "Ñ ñ", t: "Consonant", n: "eñe", c: "new", cat: "Brand-New Sound", ipa: "[ɲ]", ru: "Blend of Russian Н + Ь + Я.", conj: ["ña", "ñe", "ñi", "ño", "ñu"], ex: "Spa<b>ñ</b>ol (Spanish), Ca<b>ñ</b>on (Canyon), Lasa<b>ñ</b>a (Lasagna)" },
+            { l: "O o", t: "Vowel", n: "o", c: "same", cat: "Same as Russian", ipa: "[o]", ru: "Identical to Russian О under stress.", conj: ["bo", "co", "do", "fo", "go"], ex: "<b>O</b>bjeto (Object), <b>O</b>peración (Operation), <b>O</b>ptimista (Optimist)" },
+            { l: "P p", t: "Consonant", n: "pe", c: "same", cat: "Same as Russian", ipa: "[p]", ru: "Identical to Russian П.", conj: ["pa", "pe", "pi", "po", "pu"], ex: "<b>P</b>ánico (Panic), <b>P</b>arque (Park), <b>P</b>eón (Peon)" },
+            { l: "Q q", t: "Consonant", n: "cu", c: "close", cat: "Close, not exact", ipa: "[k]", ru: "Sounds like Russian К. Needs silent U.", conj: ["que", "qui", "-", "-", "-"], ex: "<b>Q</b>uark (Quark), <b>Q</b>uórum (Quorum), <b>Q</b>uímica (Chemistry)" },
+            { l: "R r", t: "Consonant", n: "ere", c: "friend", cat: "False Friend", ipa: "[ɾ]", ru: "Single flap, NOT a full trill.", conj: ["ra", "re", "ri", "ro", "ru"], ex: "A<b>r</b>oma (Aroma), Ca<b>r</b>o (Expensive), Ma<b>r</b>ino (Marine)" },
+            { l: "Rr / R-", t: "Consonant", n: "erre", c: "same", cat: "Same as Russian", ipa: "[r]", ru: "Strong rolled Russian Р.", conj: ["rra", "rre", "rri", "rro", "rru"], ex: "<b>R</b>adio (Radio), <b>R</b>adar (Radar), Pe<b>rr</b>o (Dog)" },
+            { l: "S s", t: "Consonant", n: "ese", c: "same", cat: "Same as Russian", ipa: "[s]", ru: "Identical to Russian С.", conj: ["sa", "se", "si", "so", "su"], ex: "<b>S</b>ol (Sun), <b>S</b>istema (System), <b>S</b>ocial (Social)" },
+            { l: "T t", t: "Consonant", n: "te", c: "same", cat: "Same as Russian", ipa: "[t]", ru: "Identical to Russian Т.", conj: ["ta", "te", "ti", "to", "tu"], ex: "<b>T</b>axi (Taxi), <b>T</b>errible (Terrible), <b>T</b>orpedo (Torpedo)" },
+            { l: "U u", t: "Vowel", n: "u", c: "same", cat: "Same as Russian", ipa: "[u]", ru: "Identical to Russian У.", conj: ["bu", "cu", "du", "fu", "gu"], ex: "<b>U</b>niverso (Universe), <b>U</b>rgente (Urgent), <b>U</b>nidad (Unity)" },
+            { l: "V v", t: "Consonant", n: "uve", c: "friend", cat: "Critical False Friend", ipa: "[b] / [β]", ru: "Does NOT sound like Russian В. Sounds like Б.", conj: ["va", "ve", "vi", "vo", "vu"], ex: "<b>V</b>aso (Glass), <b>V</b>ital (Vital), <b>V</b>olcán (Volcano)" },
+            { l: "X x", t: "Consonant", n: "equis", c: "special", cat: "Special Case", ipa: "[ks]", ru: "Combined Russian К + С.", conj: ["xa", "xe", "xi", "xo", "xu"], ex: "<b>X</b>ilófono (Xylophone), <b>X</b>erox (Xerox), Ta<b>x</b>i (Taxi)" },
+            { l: "Y y", t: "Consonant", n: "i griega", c: "special", cat: "Special Case", ipa: "[i] / [ʝ]", ru: "Acts as Vowel or Consonant.", conj: ["ya", "ye", "yi", "yo", "yu"], ex: "<b>Y</b>oga (Yoga), <b>Y</b>ate (Yacht), <b>Y</b>en (Yen)" },
+            { l: "Z z", t: "Consonant", n: "zeta", c: "friend", cat: "False Friend", ipa: "[θ]", ru: "Does NOT buzz like Russian З.", conj: ["za", "ze", "zi", "zo", "zu"], ex: "<b>Z</b>ebra (Cebra), <b>Z</b>inc (Zinc), <b>Z</b>odíaco (Zodiac)" }
+        ];
+
+        const grid = document.getElementById('alphabetGrid');
+
+        function loadCard(index) {
+            const item = data[index];
+            document.getElementById('mainCard').classList.remove('is-flipped');
+            
+            setTimeout(() => {
+                document.getElementById('f-letter').innerHTML = item.l;
+                document.getElementById('f-name').innerText = "Name: " + item.n;
+                document.getElementById('f-type').innerText = item.t;
+                
+                const badge = document.getElementById('f-badge');
+                badge.innerText = item.cat;
+                badge.style.background = `var(--${item.c})`;
+                
+                // Build centered blocks for conjugation
+                let conjHTML = '<div class="conjugation-container">';
+                item.conj.forEach(syllable => {
+                    conjHTML += `<div class="conj-box">${syllable}</div>`;
+                });
+                conjHTML += '</div>';
+
+                document.getElementById('b-content').innerHTML = `
+                    <h3>${item.l} — Syllable Patterns</h3>
+                    <div class="info-line"><strong>Type:</strong> ${item.t}</div>
+                    <div class="info-line"><strong>IPA Target:</strong> <code>${item.ipa}</code></div>
+                    <div class="info-line"><strong>Russian Connection:</strong> ${item.ru}</div>
+                    
+                    <div class="info-line" style="margin-top:15px; text-align:center; font-weight:bold;">Syllable Conjugations:</div>
+                    ${conjHTML}
+                    
+                    <div class="info-line" style="margin-top:10px;"><strong>Symmetric Examples:</strong> <br>${item.ex}</div>
+                `;
+            }, 150);
+        }
+
+        data.forEach((item, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-letter';
+            btn.style.background = `var(--${item.c})`;
+            btn.innerText = item.l.split(' ')[0];
+            btn.onclick = () => loadCard(index);
+            grid.appendChild(btn);
+        });
+
+        loadCard(0);
+    </script>
+</body>
+</html>
